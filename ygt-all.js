@@ -226,7 +226,7 @@ const main = (config) => {
   // -------------------------
   config["tun"] = {
     "enable": true,
-    "device": "FlClash",
+    "device": "Clash",
     "stack": "gvisor",
     "dns-hijack": ["0.0.0.0:53"],
     "auto-route": true,
@@ -550,7 +550,7 @@ const main = (config) => {
       /广港/i
     ],
     "搬瓦工": [
-      /JMS/i, /实验/i, /免费/i
+      /JMS/i, /实验性/i, /Ver/i
     ],
     "台湾": [
       /台湾/i, /台灣/i, /\bTW\b/i, /TPE/i, /KHH/i, /TSA/i,
