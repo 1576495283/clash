@@ -1047,7 +1047,11 @@ const main = (config) => {
     "DOMAIN-SUFFIX,chronodivide.com,DIRECT",
     "DOMAIN-SUFFIX,qinyunjiuye,DIRECT",
     "DOMAIN-SUFFIX,mohrss,DIRECT",
+    "DOMAIN-SUFFIX,www.oracle.com,DIRECT",
+    "DOMAIN-SUFFIX,cloud.oracle.com,DIRECT",
     "DOMAIN-SUFFIX,oracle.com,DIRECT",
+    "DOMAIN-SUFFIX,identity.oraclecloud.com,DIRECT",
+    "DOMAIN-SUFFIX,oraclecloud.com,DIRECT",
     "SRC-IP-CIDR,172.18.20.10/32,DIRECT",
 
     // 内网
