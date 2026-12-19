@@ -279,7 +279,6 @@ const main = (config) => {
       "+.highygt.win",
       "+.baidu.com",
       "+.apple.com",
-      "Mijia Cloud",
       "dlg.io.mi.com",
       "+.oray.com",
       "+.sunlogin.net",
@@ -1047,7 +1046,6 @@ const main = (config) => {
     "DOMAIN-SUFFIX,chronodivide.com,DIRECT",
     "DOMAIN-SUFFIX,qinyunjiuye,DIRECT",
     "DOMAIN-SUFFIX,mohrss,DIRECT",
-    "DOMAIN-SUFFIX,www.oracle.com,DIRECT",
     "DOMAIN-SUFFIX,cloud.oracle.com,DIRECT",
     "DOMAIN-SUFFIX,oracle.com,DIRECT",
     "DOMAIN-SUFFIX,identity.oraclecloud.com,DIRECT",
@@ -1149,6 +1147,110 @@ const main = (config) => {
     // 最终
     "MATCH,其他"
   ];
+
+  // ================================================================
+  // 17. 清理:不存在的引用一律跳过
+  // ================================================================
+  const BUILTIN = new Set(["DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE"]);
+  const nodeSet = new Set(proxyNames);
+
+  // 17.1 代理组:剔除不存在的成员,清空的组整个删除(循环直到稳定)
+  let groups = config["proxy-groups"].filter(g => g && g.name);
+  let changed = true;
+
+  while (changed) {
+    changed = false;
+    const groupSet = new Set(groups.map(g => g.name));
+    const exists = n => nodeSet.has(n) || groupSet.has(n) || BUILTIN.has(n);
+
+    groups = groups.filter(g => {
+      if (Array.isArray(g.proxies)) {
+        const before = g.proxies.length;
+        g.proxies = g.proxies.filter(n => n !== g.name && exists(n));
+        if (g.proxies.length !== before) changed = true;
+      }
+      const hasUse = Array.isArray(g.use) && g.use.length > 0;
+      const empty = (!g.proxies || g.proxies.length === 0) && !hasUse;
+      if (empty) {
+        changed = true;
+        return false;
+      }
+      return true;
+    });
+  }
+  config["proxy-groups"] = groups;
+
+  const finalGroupSet = new Set(groups.map(g => g.name));
+  const targetExists = n => nodeSet.has(n) || finalGroupSet.has(n) || BUILTIN.has(n);
+
+  // 17.2 规则:provider 或目标组不存在就跳过
+  const providerSet = new Set(Object.keys(config["rule-providers"] || {}));
+  const logicTypes = new Set(["AND", "OR", "NOT", "SUB-RULE"]);
+
+  const cleanedRules = [];
+  config["rules"].forEach(rule => {
+    if (typeof rule !== "string") return;
+    const r = rule.trim();
+    if (!r) return;
+
+    if (r.includes("](")) return;
+
+    const parts = r.split(",").map(s => s.trim());
+    const type = parts[0].toUpperCase();
+
+    if (logicTypes.has(type)) {
+      cleanedRules.push(r);
+      return;
+    }
+
+    if (type === "RULE-SET" && !providerSet.has(parts[1])) return;
+
+    const idx = type === "MATCH" ? 1 : 2;
+    const target = parts[idx];
+    if (!target) return;
+
+    if (!targetExists(target)) {
+      if (type === "MATCH") cleanedRules.push("MATCH,DIRECT");
+      return;
+    }
+    cleanedRules.push(r);
+  });
+
+  if (!cleanedRules.some(r => r.startsWith("MATCH,"))) {
+    cleanedRules.push("MATCH,DIRECT");
+  }
+  config["rules"] = cleanedRules;
+
+  // 17.3 DNS:引用了不存在 rule-set 的条目跳过
+  const refOK = s => {
+    if (typeof s !== "string") return false;
+    if (s.startsWith("rule-set:")) return providerSet.has(s.slice(9));
+    return true;
+  };
+
+  if (config.dns) {
+    if (Array.isArray(config.dns["fake-ip-filter"])) {
+      config.dns["fake-ip-filter"] = config.dns["fake-ip-filter"].filter(refOK);
+    }
+    if (config.dns["nameserver-policy"]) {
+      const np = {};
+      Object.keys(config.dns["nameserver-policy"]).forEach(k => {
+        if (refOK(k)) np[k] = config.dns["nameserver-policy"][k];
+      });
+      config.dns["nameserver-policy"] = np;
+    }
+  }
+
+  // 17.4 Sniffer:去掉不是域名的条目(含空格)
+  if (config.sniffer) {
+    ["force-domain", "skip-domain"].forEach(k => {
+      if (Array.isArray(config.sniffer[k])) {
+        config.sniffer[k] = config.sniffer[k].filter(
+          d => typeof d === "string" && !/\s/.test(d)
+        );
+      }
+    });
+  }
 
   return config;
 };
