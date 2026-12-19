@@ -581,7 +581,14 @@ const main = (config) => {
     ],
     "印度": [
       /India/i, /\bIN\b/i, /Mumbai/i, /Delhi/i,
-      /^IN(?!DONESIA)/i, /(?<!印)印度(?!尼)/i,
+      { test: t => /^IN/i.test(t) && !/^INDONESIA/i.test(t) },
+      { test: t => {
+          let i = -1;
+          while ((i = t.indexOf("印度", i + 1)) !== -1) {
+            if (t[i - 1] !== "印" && t[i + 2] !== "尼") return true;
+          }
+          return false;
+      } },
       /孟买/i, /德里/i, /印度-西部/i, /其他-印度/i
     ]
   };
