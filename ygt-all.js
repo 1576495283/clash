@@ -1059,6 +1059,7 @@ const main = (config) => {
     "DOMAIN-SUFFIX,trustarc.com,DIRECT",
     "DOMAIN-SUFFIX,2o7.net,DIRECT",
     "DOMAIN-SUFFIX,omtrdc.net,DIRECT",
+    "DOMAIN-SUFFIX,oracleimg.com,DIRECT",
     "SRC-IP-CIDR,172.18.20.10/32,DIRECT",
 
     // 内网
